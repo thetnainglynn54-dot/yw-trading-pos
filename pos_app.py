@@ -2213,25 +2213,16 @@ if not df.empty:
 
 
     # Place Select All above the table, centered approximately over its first column.
-    select_all_col, _ = st.columns([0.18, 0.82], gap="small")
-    select_all_box, select_all_label = select_all_col.columns([0.22, 0.78], gap="small")
     all_rows_selected = bool(display_df.empty) or all(
         bool(selected_by_record.get(str(record_id), False))
         for record_id in display_df["Original_Index"]
     )
-    with select_all_box:
-        st.checkbox(
-            "",
-            key="history_select_all",
-            label_visibility="collapsed",
-            on_change=apply_history_select_all,
-            disabled=display_df.empty,
-        )
-    with select_all_label:
-        st.markdown(
-            f"<div style='padding-top: 7px; font-size: 14px;'>{'Deselect all' if all_rows_selected else 'Select all'}</div>",
-            unsafe_allow_html=True,
-        )
+    st.checkbox(
+        "Deselect all" if all_rows_selected else "Select all",
+        key="history_select_all",
+        on_change=apply_history_select_all,
+        disabled=display_df.empty,
+    )
 
     # Style only the read-only cells. Streamlit's editor does not apply Styler
     # formatting to editable columns, and an empty history needs no Styler.
