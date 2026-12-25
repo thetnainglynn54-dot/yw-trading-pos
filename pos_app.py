@@ -2151,7 +2151,7 @@ if not df.empty:
     h_df = h_df.sort_values(by="Original_Index", ascending=False).reset_index(drop=True)
     display_df = h_df.copy()
     st.markdown(
-        f'<div style="text-align:right; font-weight:700; margin: 12px 0 8px;">{total_records:,} Total Records</div>',
+        f'<div style="text-align:right; font-weight:700; margin: 2px 0 0;">{total_records:,} Total Records</div>',
         unsafe_allow_html=True
     )
     if "Customer" in display_df.columns and "Customer Type" in display_df.columns:
@@ -2215,6 +2215,10 @@ if not df.empty:
     # Place Select All above the table, centered approximately over its first column.
     select_all_col, _ = st.columns([0.18, 0.82], gap="small")
     select_all_box, select_all_label = select_all_col.columns([0.22, 0.78], gap="small")
+    all_rows_selected = bool(display_df.empty) or all(
+        bool(selected_by_record.get(str(record_id), False))
+        for record_id in display_df["Original_Index"]
+    )
     with select_all_box:
         st.checkbox(
             "",
@@ -2225,7 +2229,7 @@ if not df.empty:
         )
     with select_all_label:
         st.markdown(
-            "<div style='padding-top: 7px; font-size: 14px;'>Select / Deselect all</div>",
+            f"<div style='padding-top: 7px; font-size: 14px;'>{'Deselect all' if all_rows_selected else 'Select all'}</div>",
             unsafe_allow_html=True,
         )
 
