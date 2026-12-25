@@ -2106,7 +2106,7 @@ if not df.empty:
     filtered_total_income = summary_df["Other Income"].sum()
 
     total_records = len(summary_df)
-    sum_cols = st.columns(5)
+    sum_cols = st.columns(4)
     with sum_cols[0]:
         st.markdown(
             f"""
@@ -2143,15 +2143,6 @@ if not df.empty:
             """,
             unsafe_allow_html=True
         )
-    with sum_cols[4]:
-        st.markdown(
-            f"""
-            <div style="border-left: 4px solid #8b5cf6; background: #f8fafc; padding: 12px 14px; border-radius: 8px; font-weight: 700;">
-                📋 Total Records: <span style="color:#7c3aed;">{total_records:,}</span>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
 
     # Data Editor (á€›á€½á€±á€¸á€á€»á€šá€ºá€”á€­á€¯á€„á€ºá€žá€±á€¬ á€‡á€šá€¬á€¸)
     # Original_Index á€žá€Šá€º Google Sheet á€‘á€²á€›á€¾á€­ row order á€€á€­á€¯ á€‘á€­á€”á€ºá€¸á€‘á€¬á€¸á€žá€Šá€ºá‹
@@ -2159,6 +2150,10 @@ if not df.empty:
         h_df["Original_Index"] = h_df.index
     h_df = h_df.sort_values(by="Original_Index", ascending=False).reset_index(drop=True)
     display_df = h_df.copy()
+    st.markdown(
+        f'<div style="text-align:right; font-weight:700; margin: 4px 0 8px;">{total_records:,} Total Records</div>',
+        unsafe_allow_html=True
+    )
     if "Customer" in display_df.columns and "Customer Type" in display_df.columns:
         display_cols = list(display_df.columns)
         display_cols.remove("Customer Type")
