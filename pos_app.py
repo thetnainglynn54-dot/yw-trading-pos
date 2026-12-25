@@ -20,25 +20,6 @@ def myanmar_today():
     return myanmar_now().date()
 
 
-def popup_success(message, after_rerun=False):
-    if after_rerun:
-        st.session_state["pending_success_popup"] = str(message)
-        return
-    st.toast(str(message), icon="✅")
-
-
-def popup_error(message):
-    st.toast(str(message), icon="❌")
-
-
-def popup_warning(message):
-    st.toast(str(message), icon="⚠️")
-
-
-def popup_info(message):
-    st.toast(str(message), icon="ℹ️")
-
-
 conn = st.connection("gsheets", type=GSheetsConnection)
 
 EXPECTED_COLS = ["Date", "Customer", "Payment", "Brand", "Category", "Item",
@@ -216,7 +197,7 @@ def has_permission(permission):
 def require_permission(permission):
     if has_permission(permission):
         return True
-    popup_warning("You do not have permission for this action.")
+    st.warning("You do not have permission for this action.")
     return False
 
 
@@ -421,7 +402,7 @@ def load_data():
         
         return pd.DataFrame()
     except Exception as e:
-        popup_error(f"Error loading data from Google Sheets: {e}")
+        st.error(f"Error loading data from Google Sheets: {e}")
         return pd.DataFrame()
 
 
@@ -734,12 +715,12 @@ if not st.session_state.logged_in:
                         st.session_state["current_role"] = auth_user["role"]
                         st.session_state["user_permissions"] = auth_user["permissions"]
                         
-                        popup_success("Login successful.")
+                        st.success("Login Success")
                         st.rerun()
                     else:
-                        popup_error("Incorrect password.")
+                        st.error("Wrong Password")
                 else:
-                    popup_warning("Password must contain exactly 6 digits.")
+                    st.warning("⚠️ Password must be 6 digits (0-9) only")
     st.stop()
 
 
@@ -775,18 +756,18 @@ def rebuild_all_stock():
     all_df = conn.read(ttl=60)
     
     if all_df is None or all_df.empty:
-        popup_warning("No data found to rebuild.")
+        st.warning("No data found to rebuild.")
         return
 
     required_cols = ["Brand", "Category", "Item", "Before Amt", "Purchase Qty", "Pur Price", "Sale Qty", "Stock", "Balance"]
     missing_cols = [col for col in required_cols if col not in all_df.columns]
     if missing_cols:
-        popup_error(f"Missing columns: {', '.join(missing_cols)}")
+        st.error(f"Missing columns: {', '.join(missing_cols)}")
         return
 
     items = unique_product_keys(all_df)
     if not items:
-        popup_warning("No item rows found to rebuild.")
+        st.warning("No item rows found to rebuild.")
         return
 
     progress_bar = st.progress(0.0)
@@ -797,7 +778,7 @@ def rebuild_all_stock():
     conn.update(data=all_df)
     clear_data_cache()
     
-    popup_success("All stock values were rebuilt successfully.")
+    st.success("✅ Stock အားလုံးကို အောင်မြင်စွာ ပြန်လည်တွက်ချက်ပြီးပါပြီ။")
 
 
 # DD_1 >>> Google Sheets á€™á€¾ Data á€€á€­á€¯ DataFrame á€¡á€–á€¼á€…á€º á€–á€á€ºá€šá€°á€á€¼á€„á€ºá€¸ -----
@@ -841,7 +822,7 @@ def load_data():
             return pd.DataFrame(columns=EXPECTED_COLS)
 
     except Exception as e:
-        popup_error(f"Data loading error: {e}")
+        st.error(f"❌ Data Loading Error: {e}")
         # Error á€á€€á€ºá€œá€»á€¾á€„á€ºá€œá€Šá€ºá€¸ structure á€™á€•á€»á€€á€ºá€¡á€±á€¬á€„á€º column á€¡á€œá€½á€á€ºá€™á€»á€¬á€¸ á€•á€¼á€”á€ºá€•á€±á€¸á€•á€«
         return pd.DataFrame(columns=EXPECTED_COLS)
 
@@ -980,10 +961,6 @@ if "show_values" not in st.session_state:
 # init_db() á€€á€­á€¯ á€¡á€•á€±á€«á€ºá€€ CC_1 á€™á€¾á€¬ pass á€œá€¯á€•á€ºá€‘á€¬á€¸á€á€²á€·á€á€²á€·á€¡á€á€½á€€á€º error á€™á€á€€á€ºá€˜á€² á€€á€»á€±á€¬á€ºá€žá€½á€¬á€¸á€•á€«á€œá€­á€™á€·á€ºá€™á€šá€º
 init_db()
 
-pending_success_popup = st.session_state.pop("pending_success_popup", None)
-if pending_success_popup:
-    popup_success(pending_success_popup)
-
 df = load_data()
 
 # Reset Logic (á€…á€¬á€›á€„á€ºá€¸á€žá€½á€„á€ºá€¸á€•á€¼á€®á€¸á€•á€«á€€ Input Box á€™á€»á€¬á€¸ á€•á€¼á€”á€ºá€›á€¾á€„á€ºá€¸á€›á€”á€º) -----
@@ -1083,14 +1060,7 @@ def show_receipt_ui(customer_name, items_list, total_amount):
             printWindow.document.write('</body></html>');
             printWindow.document.close();
             printWindow.focus();
-            printWindow.onafterprint = function() {{
-                try {{
-                    var finishButton = window.parent.document.querySelector('.st-key-history_print_finished button');
-                    if (finishButton) finishButton.click();
-                }} catch (error) {{}}
-                setTimeout(function() {{ printWindow.close(); }}, 250);
-            }};
-            setTimeout(function() {{ printWindow.print(); }}, 500);
+            setTimeout(function() {{ printWindow.print(); printWindow.close(); }}, 500);
         }}
         printVoucher();
         </script>
@@ -1118,13 +1088,13 @@ if is_admin_user():
         if st.button("Create Account", use_container_width=True, type="primary", key=f"acct_create_{acct_create_reset_key}"):
             clean_username = new_username.strip()
             if not clean_username:
-                popup_warning("Enter a username.")
+                st.warning("Enter username")
             elif clean_username == "admin":
-                popup_error("The admin account already exists.")
+                st.error("admin account already exists")
             elif clean_username in users:
-                popup_error("That username already exists.")
+                st.error("Username already exists")
             elif len(new_password) != 6 or not new_password.isdigit():
-                popup_warning("Password must contain exactly 6 digits.")
+                st.warning("Password must be 6 digits")
             else:
                 users[clean_username] = {
                     **new_password_record(new_password),
@@ -1133,7 +1103,7 @@ if is_admin_user():
                     "role": "user",
                 }
                 save_app_users(users)
-                popup_success(f"Account created: {clean_username}")
+                st.success(f"Created account: {clean_username}")
                 st.session_state.acct_create_reset_key = acct_create_reset_key + 1
                 st.rerun()
 
@@ -1155,23 +1125,23 @@ if is_admin_user():
             reset_password = st.text_input("New password (optional, 6 digits)", type="password", key=f"acct_reset_pw_{manage_user}")
             if st.button("Save Account Changes", use_container_width=True, type="primary", key=f"acct_save_{manage_user}"):
                 if reset_password and (len(reset_password) != 6 or not reset_password.isdigit()):
-                    popup_warning("The new password must contain exactly 6 digits.")
+                    st.warning("New password must be 6 digits")
                 else:
                     users[manage_user]["active"] = is_active
                     users[manage_user]["permissions"] = updated_permissions
                     if reset_password:
                         users[manage_user].update(new_password_record(reset_password))
                     save_app_users(users)
-                    popup_success("Account updated.")
+                    st.success("Account updated")
                     st.rerun()
 
             if st.button("Delete Account", use_container_width=True, type="secondary", key=f"acct_delete_{manage_user}"):
                 users.pop(manage_user, None)
                 save_app_users(users)
-                popup_success("Account deleted.")
+                st.success("Account deleted")
                 st.rerun()
         else:
-            popup_info("No user accounts are available.")
+            st.info("No user accounts yet.")
 
 if not df.empty and has_permission("edit_names"):
     with st.sidebar.expander("Edit Names", expanded=False):
@@ -1234,15 +1204,15 @@ if not df.empty and has_permission("edit_names"):
                         conn.update(data=all_df)
                         clear_data_cache()
                         
-                        popup_success(f"Updated {edit_label} to '{new_val}'.")
+                        st.success(f"✅ Updated {edit_label} to '{new_val}'!")
                         st.session_state.edit_names_reset_key = edit_reset_key + 1
                         st.session_state.reset_trigger = True
                         st.rerun()
                         
                     except Exception as e:
-                        popup_error(f"Update error: {e}")
+                        st.error(f"❌ Error: {e}")
                 else:
-                    popup_warning("Enter a new name.")
+                    st.warning("⚠️ နာမည်အသစ် ရိုက်ထည့်ပေးပါ။")
 
 # FF_3 >>> Cloud Security Section (Using Secrets Note) -----
 with st.sidebar:
@@ -1255,11 +1225,11 @@ with st.sidebar:
 
         if st.button("Change Password", use_container_width=True, type="primary", key="change_admin_password"):
             if old_pw != current_pw:
-                popup_error("The current password is incorrect.")
+                st.error("Wrong current password")
             elif len(new_pw) != 6 or not new_pw.isdigit():
-                popup_warning("Password must contain exactly 6 digits.")
+                st.warning("Password must be 6 digits")
             elif new_pw != confirm_pw:
-                popup_error("The new passwords do not match.")
+                st.error("New passwords do not match")
             else:
                 try:
                     if current_account == "admin":
@@ -1267,9 +1237,9 @@ with st.sidebar:
                     else:
                         update_current_user_password(current_account, new_pw)
                     st.session_state["password"] = new_pw
-                    popup_success("Password changed successfully.")
+                    st.success("Password changed successfully")
                 except Exception as e:
-                    popup_error(f"Password update error: {e}")
+                    st.error(f"Password update error: {e}")
 
 # FF_4 >>> Emergency Stock Repair -----
 with st.sidebar:
@@ -1304,23 +1274,23 @@ with st.sidebar:
                         clear_data_cache()
                         for key in ["rebuild_brand", "rebuild_category", "rebuild_item"]:
                             st.session_state.pop(key, None)
-                        popup_success(f"Rebuilt stock for {rb_item}.")
+                        st.success(f"✅ Rebuilt {rb_item}")
                         st.rerun()
                     else:
-                        popup_warning("Select a brand, category, and item.")
+                        st.warning("Select brand, category and item.")
 
             if st.button("Rebuild All Stocks", use_container_width=True):
-                with st.spinner("Rebuilding all stock values..."):
+                with st.spinner("🔄 စာရင်းအားလုံးကို ပြန်လည်တွက်ချက်နေပါသည်..."):
                     rebuild_all_stock()
                 for key in ["rebuild_brand", "rebuild_category", "rebuild_item"]:
                     st.session_state.pop(key, None)
-                popup_success("All stock values were rebuilt successfully.")
+                st.success("All stock rebuilt successfully.")
                 st.rerun()
 
     if has_permission("stock_reports"):
         with st.expander("Stock Reports", expanded=False):
             if df.empty:
-                popup_info("No stock data is available.")
+                st.info("No stock data available.")
             else:
                 report_type = st.selectbox(
                     "Report Type",
@@ -1374,9 +1344,9 @@ with st.sidebar:
                     st.session_state["stock_report_filename_date"] = filename_date
                     st.session_state["show_stock_report_preview"] = True
                     if report_df.empty:
-                        popup_warning("No stock rows were found for this report.")
+                        st.warning("No stock rows found for this report.")
                     else:
-                        popup_success(f"Report ready: {len(report_df)} items.")
+                        st.success(f"Report ready: {len(report_df)} items")
                         st.rerun()
 
                 report_df = st.session_state.get("stock_report_df", pd.DataFrame())
@@ -1736,7 +1706,7 @@ with st.container(border=True):
 
     # á€á€½á€€á€ºá€á€»á€€á€ºá€™á€¾á€¯á€™á€»á€¬á€¸ (á€›á€½á€±á€¸á€á€»á€šá€ºá€‘á€¬á€¸á€žá€±á€¬ á€›á€€á€ºá€…á€½á€²á€¡á€á€½á€„á€ºá€¸)
     t_pur = (f_df["Purchase Qty"] * f_df["Pur Price"]).sum()
-    t_sales = (f_df["Sale Qty"] * f_df["Sale Price"]).sum()
+    t_sales = (f_df["Sale Qty"] * f_df["Sale Price"] - pd.to_numeric(f_df.get("Discount", 0), errors="coerce").fillna(0)).sum()
     t_inc = f_df["Other Income"].sum()
     t_exp = f_df["Expense"].sum()
     total_profit = t_sales - t_pur # á€¡á€á€¼á€±á€á€¶á€¡á€™á€¼á€á€ºá€á€½á€€á€ºá€”á€Šá€ºá€¸
@@ -1888,9 +1858,9 @@ if f_item and f_item not in ["Choose Item", "+ Add New", ""]:
 # UI á€•á€±á€«á€ºá€á€½á€„á€º á€œá€€á€ºá€›á€¾á€­ Stock á€•á€¼á€žá€á€¼á€„á€ºá€¸
 if f_item and f_item not in ["Choose Item", "+ Add New", ""]:
     if l_stock <= 0:
-        st.error(f"⚠️ Current stock for **{f_item}**: **{l_stock:,.0f}** units (Out of stock)")
+        st.error(f"❌ Current Stock for **{f_item}** : **{l_stock:,.0f}** (Out of Stock)")
     else:
-        st.info(f"💡 Current stock for **{f_item}**: **{l_stock:,.0f}** units")
+        st.info(f"💡 Current Stock for **{f_item}** : **{l_stock:,.0f}** units")
 
 # á€¡á€œá€­á€¯á€¡á€œá€»á€±á€¬á€€á€º á€ˆá€±á€¸á€”á€¾á€¯á€”á€ºá€¸á€–á€¼á€Šá€·á€ºá€•á€±á€¸á€™á€Šá€·á€º Logic
 def update_input_fields():
@@ -1974,18 +1944,18 @@ if st.button("Save Transaction", use_container_width=True, type="primary"):
         st.stop()
     # áá‹ á€¡á€›á€±á€¬á€„á€ºá€¸á€žá€½á€„á€ºá€¸á€œá€»á€¾á€„á€º Stock á€›á€¾á€­á€™á€›á€¾á€­ á€¡á€›á€„á€ºá€…á€…á€ºá€™á€Šá€º
     if s_qty > 0 and l_stock < s_qty:
-        popup_error(f"Cannot sell more than the available stock ({l_stock:,.0f} units).")
+        st.error(f"❌ လက်ကျန် Stock ({l_stock:,.0f}) ထက် ပိုရောင်း၍ မရပါ။")
         st.stop()
 
     # á‚á‹ á€¡á€”á€¾á€¯á€á€ºá€‚á€á€”á€ºá€¸á€™á€»á€¬á€¸ á€™á€á€„á€ºá€¡á€±á€¬á€„á€º á€€á€¬á€€á€½á€šá€ºá€á€¼á€„á€ºá€¸
     if p_qty < 0 or s_qty < 0 or f_inc_val < 0 or f_exp_val < 0:
-        popup_error("Quantity and amount values cannot be negative.")
+        st.error("❌ Quantity သို့မဟုတ် Amount များသည် အနုတ်ဂဏန်း (Negative) မဖြစ်ရပါ။")
         st.stop()
 
     # áƒá‹ á€¡á€”á€Šá€ºá€¸á€†á€¯á€¶á€¸ á€¡á€á€»á€€á€ºá€¡á€œá€€á€º á€á€…á€ºá€á€¯á€á€¯ á€•á€«á€á€„á€ºá€™á€¾ á€žá€­á€™á€ºá€¸á€™á€Šá€º
     elif (f_item or f_inc_val > 0 or f_exp_val > 0):
         try:
-            with st.spinner("Saving transaction to Google Sheets..."):
+            with st.spinner("☁️ Cloud ပေါ်သို့ သိမ်းဆည်းနေပါသည်..."):
                 before_amt = float(l_stock) if f_item and f_item != "-" else 0.0
                 after_stock = max((before_amt + float(p_qty)) - float(s_qty), 0.0)
                 balance = after_stock * float(p_pr) if float(p_pr) > 0 else 0.0
@@ -2029,14 +1999,14 @@ if st.button("Save Transaction", use_container_width=True, type="primary"):
 
                 # á…á‹ á€•á€¼á€®á€¸á€†á€¯á€¶á€¸á€€á€¼á€±á€¬á€„á€ºá€¸ á€¡á€žá€­á€•á€±á€¸á€•á€¼á€®á€¸ UI Reset á€œá€¯á€•á€ºá€™á€Šá€º
                 st.session_state.reset_trigger = True
-                popup_success("Transaction saved and stock recalculated successfully.", after_rerun=True)
+                st.success("✅ စာရင်းကို Cloud ပေါ်သို့ သိမ်းဆည်းပြီး Stock ပြန်လည်တွက်ချက်ပြီးပါပြီ!")
                 st.rerun()
 
         except Exception as e:
-            popup_error(f"Google Sheets error: {e}")
+            st.error(f"❌ Google Sheets Error: {e}")
         
     else:
-        popup_warning("Complete the required information before saving.")
+        st.warning("⚠️ သိမ်းဆည်းရန် အချက်အလက်များ ပြည့်စုံစွာ ဖြည့်စွက်ပေးပါ။")
 
 
 
@@ -2083,16 +2053,6 @@ if not df.empty:
         h_start = h_col1.date_input("Start Date", value=myanmar_today(), key="h_start_val")
         h_end = h_col2.date_input("End Date", value=myanmar_today(), key="h_end_val")
 
-        if st.session_state.pop("history_selection_clear_pending", False):
-            st.session_state["history_select_all"] = False
-            st.session_state["history_select_all_explicit"] = False
-            st.session_state["history_selected_rows"] = {}
-            st.session_state["table_key"] = st.session_state.get("table_key", 0) + 1
-
-        if "history_select_all_explicit" not in st.session_state:
-            st.session_state["history_select_all"] = False
-            st.session_state["history_select_all_explicit"] = False
-
         # Start a fresh selection whenever the visible history records change.
         history_selection_scope = (
             str(h_start), str(h_end), str(sel_cus), str(sel_cid), str(sel_pay),
@@ -2101,60 +2061,25 @@ if not df.empty:
         if st.session_state.get("history_selection_scope") != history_selection_scope:
             st.session_state["history_selection_scope"] = history_selection_scope
             st.session_state["history_select_all"] = False
-            st.session_state["history_select_all_explicit"] = False
             st.session_state["history_selected_rows"] = {}
             st.session_state["table_key"] = st.session_state.get("table_key", 0) + 1
-
-        def clear_history_selection():
-            st.session_state["history_select_all"] = False
-            st.session_state["history_select_all_explicit"] = False
-            st.session_state["history_selected_rows"] = {}
-            st.session_state["table_key"] = st.session_state.get("table_key", 0) + 1
-
-        def clear_history_selection_after_confirmation():
-            st.session_state["history_selected_rows"] = {}
-            st.session_state["history_selection_clear_pending"] = True
-
-        def prepare_history_action():
-            selected_ids = [
-                record_id
-                for record_id, is_selected in st.session_state.get("history_selected_rows", {}).items()
-                if is_selected
-            ]
-            st.session_state["history_action_selected_ids"] = selected_ids
 
         edit_disabled = (
             not has_permission("edit_history")
-            or (
-                st.session_state.get("history_select_all", False)
-                and st.session_state.get("history_select_all_explicit", False)
-            )
+            or st.session_state.get("history_select_all", False)
         )
     
         h_col3.markdown('<div style="margin-top: 28px;"></div>', unsafe_allow_html=True)
-        history_search = h_col3.button(
-            "🔍 Search", use_container_width=True, type="primary", on_click=clear_history_selection
-        )
+        history_search = h_col3.button("🔍 Search", use_container_width=True, type="primary")    
 
         h_col4.markdown('<div style="margin-top: 28px;"></div>', unsafe_allow_html=True)
-        edit_btn = h_col4.button(
-            "📝 Edit", use_container_width=True, type="secondary", disabled=edit_disabled,
-            on_click=prepare_history_action
-        )
+        edit_btn = h_col4.button("📝 Edit", use_container_width=True, type="secondary", disabled=edit_disabled)
 
         h_col5.markdown('<div style="margin-top: 28px;"></div>', unsafe_allow_html=True)
-        print_btn = h_col5.button(
-            "🖨 Print", use_container_width=True, type="primary",
-            disabled=not has_permission("print_history"),
-            on_click=prepare_history_action
-        )
+        print_btn = h_col5.button("🖨 Print", use_container_width=True, type="primary", disabled=not has_permission("print_history"))
 
         h_col6.markdown('<div style="margin-top: 28px;"></div>', unsafe_allow_html=True)
-        delete_btn = h_col6.button(
-            "🗑 Delete", use_container_width=True, type="secondary",
-            disabled=not has_permission("delete_history"),
-            on_click=prepare_history_action
-        )
+        delete_btn = h_col6.button("🗑 Delete", use_container_width=True, type="secondary", disabled=not has_permission("delete_history"))
 
     # Filter Logic
     h_df = df.copy()
@@ -2169,13 +2094,13 @@ if not df.empty:
     if sel_item != "All": h_df = h_df[h_df["Item"] == sel_item]
 
     summary_df = h_df.copy()
-    for total_col in ["Purchase Qty", "Pur Price", "Sale Qty", "Sale Price", "Expense", "Other Income"]:
+    for total_col in ["Purchase Qty", "Pur Price", "Sale Qty", "Sale Price", "Expense", "Other Income", "Discount"]:
         if total_col in summary_df.columns:
             summary_df[total_col] = pd.to_numeric(summary_df[total_col], errors="coerce").fillna(0.0)
         else:
             summary_df[total_col] = 0.0
 
-    filtered_total_sales = (summary_df["Sale Qty"] * summary_df["Sale Price"]).sum()
+    filtered_total_sales = (summary_df["Sale Qty"] * summary_df["Sale Price"] - summary_df["Discount"]).sum()
     filtered_total_purchases = (summary_df["Purchase Qty"] * summary_df["Pur Price"]).sum()
     filtered_total_expense = summary_df["Expense"].sum()
     filtered_total_income = summary_df["Other Income"].sum()
@@ -2255,7 +2180,6 @@ if not df.empty:
 
     def apply_history_select_all():
         selected = bool(st.session_state.get("history_select_all", False))
-        st.session_state["history_select_all_explicit"] = True
         st.session_state["history_selected_rows"] = {
             str(record_id): selected for record_id in display_df["Original_Index"]
         }
@@ -2279,15 +2203,12 @@ if not df.empty:
             bool(selected_by_record.get(str(record_id), False))
             for record_id in display_df["Original_Index"]
         ]
-        if st.session_state.get("history_select_all_explicit", False) and not all(current_flags):
-            st.session_state["history_select_all"] = False
-            st.session_state["history_select_all_explicit"] = False
+        st.session_state["history_select_all"] = bool(current_flags) and all(current_flags)
         st.session_state["table_key"] = st.session_state.get("table_key", 0) + 1
 
 
-    # Keep the checkbox above the table's first column, with its label outside
-    # the narrow checkbox column so the text cannot be clipped.
-    select_all_col, select_all_label_col, _ = st.columns([0.035, 0.20, 0.765], gap="small")
+    # Place Select All above the table, centered approximately over its first column.
+    select_all_col, _ = st.columns([0.075, 0.925], gap="small")
     select_all_left, select_all_center, select_all_right = select_all_col.columns([1, 1, 1], gap="small")
     with select_all_center:
         st.checkbox(
@@ -2297,11 +2218,6 @@ if not df.empty:
             on_change=apply_history_select_all,
             disabled=display_df.empty,
         )
-    select_all_label = "Deselect all" if st.session_state.get("history_select_all", False) else "Select all"
-    select_all_label_col.markdown(
-        f"<div style='padding-top: 0.65rem; margin-left: 0.25rem; line-height: 1.5rem;'>{select_all_label}</div>",
-        unsafe_allow_html=True,
-    )
 
     # Style only the read-only cells. Streamlit's editor does not apply Styler
     # formatting to editable columns, and an empty history needs no Styler.
@@ -2325,22 +2241,13 @@ if not df.empty:
         disabled=read_only_cols,
         column_config={
             "Select": st.column_config.CheckboxColumn(
-                "", width=40, default=False
+                "", width="small", default=False
             ),
             "Customer Type": st.column_config.TextColumn("CID"),
-            "Before Amt": st.column_config.NumberColumn("Before Amt", format="%.0f"),
-            "Purchase Qty": st.column_config.NumberColumn("Pur Qty", format="%.0f"),
-            "Pur Price": st.column_config.NumberColumn("Pur Price", format="%.0f"),
-            "Sale Qty": st.column_config.NumberColumn("Sale Qty", format="%.0f"),
-            "Sale Price": st.column_config.NumberColumn("Sale Price", format="%.0f"),
+            "Purchase Qty": st.column_config.NumberColumn("Pur Qty"),
             "Discount": st.column_config.NumberColumn("Discount", format="%.0f"),
-            "Stock": st.column_config.NumberColumn("Stock", format="%.0f"),
-            "Balance": st.column_config.NumberColumn("Balance", format="%.0f"),
             "Expense": st.column_config.NumberColumn("Expense", format="%.0f"),
             "Other Income": st.column_config.NumberColumn("Income", format="%.0f"),
-            "Total Purchase": st.column_config.NumberColumn("Total Purchase", format="%.0f"),
-            "Total Sale": st.column_config.NumberColumn("Total Sale", format="%.0f"),
-            "Tax": st.column_config.NumberColumn("Tax", format="%.0f"),
             "Original_Index": None # User á€€á€­á€¯ á€™á€•á€¼á€•á€«
         },
         key=t_key,
@@ -2500,11 +2407,11 @@ if not df.empty:
                 conn.update(data=all_df)
                 clear_data_cache()
 
-                popup_success("Transaction updated successfully.")
-                clear_history_selection_after_confirmation()
+                st.success("Transaction Updated Successfully")
+                st.session_state.table_key = st.session_state.get("table_key", 0) + 1
                 st.rerun()
             except Exception as e:
-                popup_error(f"Transaction update error: {e}")
+                st.error(f"Update Error: {e}")
 
     # LL_2 >>> DELETE DIALOG (Cloud Version) -----
     @st.dialog("⚠️ Confirm Delete")
@@ -2524,65 +2431,48 @@ if not df.empty:
                 conn.update(data=all_df)
                 clear_data_cache()
             
-                popup_success("Selected transactions deleted successfully.")
-                clear_history_selection_after_confirmation()
+                st.success("Deleted Successfully!")
                 st.rerun()
             else:
-                popup_error("Incorrect password.")
+                st.error("Wrong Password")
 
     # MM_1, 2, 3 Logic
-    action_selected_ids = []
-    if edit_btn or print_btn or delete_btn:
-        action_selected_ids = st.session_state.pop("history_action_selected_ids", [])
-    selected_action_rows = display_df[
-        display_df["Original_Index"].astype(str).isin({str(record_id) for record_id in action_selected_ids})
-    ]
-
     if edit_btn:
         if not require_permission("edit_history"):
             st.stop()
-        selected_to_edit = selected_action_rows
+        selected_to_edit = edited_df[edited_df["Select"] == True]
         if len(selected_to_edit) == 1:
             edit_transaction_dialog(selected_to_edit.iloc[0], selected_to_edit.iloc[0]["Original_Index"])
         else:
-            popup_warning("Select exactly one record to edit.")
+            st.warning("Please select exactly one record to edit.")
 
     if delete_btn:
         if not require_permission("delete_history"):
             st.stop()
-        selected_to_delete = selected_action_rows
+        selected_to_delete = edited_df[edited_df["Select"] == True]
         if not selected_to_delete.empty:
             delete_confirmation_dialog(selected_to_delete)
         else:
-            popup_warning("Select one or more transactions to delete.")
+            st.warning("Select transactions to delete.")
 
     if print_btn:
         if not require_permission("print_history"):
             st.stop()
         # á€žá€„á€ºá á€™á€°á€›á€„á€ºá€¸ Print Logic á€¡á€á€­á€¯á€„á€ºá€¸ á€†á€€á€ºá€œá€€á€ºá€¡á€žá€¯á€¶á€¸á€•á€¼á€¯á€”á€­á€¯á€„á€ºá€•á€«á€žá€Šá€º
-        selected_rows = selected_action_rows
+        selected_rows = edited_df[edited_df["Select"] == True]
         if not selected_rows.empty:
             cust_name = str(selected_rows.iloc[0]['Customer'])
             items_to_print = []
             grand_total = 0
             for _, row in selected_rows.iterrows():
                 if row['Sale Qty'] > 0:
-                    amount = row['Sale Qty'] * row['Sale Price']
+                    amount = row['Sale Qty'] * row['Sale Price'] - float(row.get('Discount', 0) or 0)
                     items_to_print.append({"name": f"{row['Brand']} {row['Item']}", "qty": row['Sale Qty'], "price": row['Sale Price'], "amount": amount})
                     grand_total += amount
-            st.markdown(
-                "<style>.st-key-history_print_finished { display: none !important; }</style>",
-                unsafe_allow_html=True,
-            )
-            st.button(
-                "Finish Print",
-                key="history_print_finished",
-                on_click=clear_history_selection,
-            )
             show_receipt_ui(cust_name, items_to_print, grand_total)
 
 else:
-    popup_info("No transaction history found.")
+    st.info("No transaction history found.")
 
 
 if has_permission("stock_reports") and st.session_state.get("show_stock_report_preview", False):
