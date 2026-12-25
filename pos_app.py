@@ -2105,7 +2105,8 @@ if not df.empty:
     filtered_total_expense = summary_df["Expense"].sum()
     filtered_total_income = summary_df["Other Income"].sum()
 
-    sum_cols = st.columns(4)
+    total_records = len(summary_df)
+    sum_cols = st.columns(5)
     with sum_cols[0]:
         st.markdown(
             f"""
@@ -2138,6 +2139,15 @@ if not df.empty:
             f"""
             <div style="border-left: 4px solid #22c55e; background: #f8fafc; padding: 12px 14px; border-radius: 8px; font-weight: 700;">
                 💰 Total Income: <span style="color:#16a34a;">{filtered_total_income:,.0f} THB</span>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+    with sum_cols[4]:
+        st.markdown(
+            f"""
+            <div style="border-left: 4px solid #8b5cf6; background: #f8fafc; padding: 12px 14px; border-radius: 8px; font-weight: 700;">
+                📋 Total Records: <span style="color:#7c3aed;">{total_records:,}</span>
             </div>
             """,
             unsafe_allow_html=True
