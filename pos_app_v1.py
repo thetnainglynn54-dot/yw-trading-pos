@@ -2249,7 +2249,7 @@ if not df.empty:
                 "", width=32, default=False
             ),
             "Customer Type": st.column_config.TextColumn("CID"),
-            "Before Amt": st.column_config.NumberColumn("Before Amt", format="%.0f"),
+            "Before Amt": st.column_config.NumberColumn("Before Stock", format="%.0f"),
             "Purchase Qty": st.column_config.NumberColumn("Pur Qty", format="%.0f"),
             "Pur Price": st.column_config.NumberColumn("Pur Price", format="%.0f"),
             "Sale Qty": st.column_config.NumberColumn("Sale Qty", format="%.0f"),
