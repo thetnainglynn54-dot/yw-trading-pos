@@ -1,4 +1,4 @@
-import streamlit as st
+﻿import streamlit as st
 import pandas as pd
 import os
 import json
@@ -2246,7 +2246,7 @@ if not df.empty:
         disabled=read_only_cols,
         column_config={
             "Select": st.column_config.CheckboxColumn(
-                "", width="small", default=False
+                "", width=32, default=False
             ),
             "Customer Type": st.column_config.TextColumn("CID"),
             "Before Amt": st.column_config.NumberColumn("Before Amt", format="%.0f"),
