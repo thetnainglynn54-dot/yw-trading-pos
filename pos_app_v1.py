@@ -2249,7 +2249,7 @@ if not df.empty:
         disabled=read_only_cols,
         column_config={
             "Select": st.column_config.CheckboxColumn(
-                "", width=32, default=False
+                "", width="small", default=False
             ),
             "Customer Type": st.column_config.TextColumn("CID"),
             "Before Amt": st.column_config.NumberColumn("Before Stock", format="%.0f"),
