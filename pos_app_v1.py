@@ -243,8 +243,6 @@ def get_worksheet():
         spreadsheet=conn.client._spreadsheet,
         worksheet=conn.client._worksheet
     )
-
-
 def generate_transaction_id(existing_ids=None):
     existing = {
         str(value).strip().lower()
@@ -2154,6 +2152,10 @@ if not df.empty:
         f'<div style="text-align:right; font-weight:700; margin: 2px 0 0;">{total_records:,} Total Records</div>',
         unsafe_allow_html=True
     )
+    display_df["Total Amt"] = (
+        pd.to_numeric(display_df["Sale Qty"], errors="coerce").fillna(0)
+        * pd.to_numeric(display_df["Sale Price"], errors="coerce").fillna(0)
+    )
     if "Customer" in display_df.columns and "Customer Type" in display_df.columns:
         display_cols = list(display_df.columns)
         display_cols.remove("Customer Type")
@@ -2162,7 +2164,8 @@ if not df.empty:
     if "Discount" in display_df.columns and "Sale Price" in display_df.columns:
         display_cols = list(display_df.columns)
         display_cols.remove("Discount")
-        display_cols.insert(display_cols.index("Sale Price") + 1, "Discount")
+        display_cols.insert(display_cols.index("Sale Price") + 1, "Total Amt")
+        display_cols.insert(display_cols.index("Total Amt") + 1, "Discount")
         display_df = display_df[display_cols]
     if "Transaction ID" in display_df.columns and "Expense" in display_df.columns:
         display_cols = list(display_df.columns)
@@ -2254,6 +2257,7 @@ if not df.empty:
             "Pur Price": st.column_config.NumberColumn("Pur Price", format="%.0f"),
             "Sale Qty": st.column_config.NumberColumn("Sale Qty", format="%.0f"),
             "Sale Price": st.column_config.NumberColumn("Sale Price", format="%.0f"),
+            "Total Amt": st.column_config.NumberColumn("Total Amt", format="%.0f"),
             "Stock": st.column_config.NumberColumn("Stock", format="%.0f"),
             "Balance": st.column_config.NumberColumn("Balance", format="%.0f"),
             "Discount": st.column_config.NumberColumn("Discount", format="%.0f"),
