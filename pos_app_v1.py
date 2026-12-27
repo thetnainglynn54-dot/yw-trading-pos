@@ -2156,7 +2156,7 @@ if not df.empty:
     # adding the calculated display-only total column.
     display_df.columns = [str(column).strip() for column in display_df.columns]
     display_df = display_df.loc[:, display_df.columns != "Total Amt"].copy()
-    display_df["Total Amt"] = (
+    display_df["Computed Total Amount"] = (
         pd.to_numeric(display_df["Sale Qty"], errors="coerce").fillna(0)
         * pd.to_numeric(display_df["Sale Price"], errors="coerce").fillna(0)
     )
@@ -2168,8 +2168,8 @@ if not df.empty:
     if "Discount" in display_df.columns and "Sale Price" in display_df.columns:
         display_cols = list(display_df.columns)
         display_cols.remove("Discount")
-        display_cols.insert(display_cols.index("Sale Price") + 1, "Total Amt")
-        display_cols.insert(display_cols.index("Total Amt") + 1, "Discount")
+        display_cols.insert(display_cols.index("Sale Price") + 1, "Computed Total Amount")
+        display_cols.insert(display_cols.index("Computed Total Amount") + 1, "Discount")
         display_df = display_df[display_cols]
     if "Transaction ID" in display_df.columns and "Expense" in display_df.columns:
         display_cols = list(display_df.columns)
@@ -2246,7 +2246,7 @@ if not df.empty:
             "Pur Price": st.column_config.NumberColumn("Pur Price", format="%.0f"),
             "Sale Qty": st.column_config.NumberColumn("Sale Qty", format="%.0f"),
             "Sale Price": st.column_config.NumberColumn("Sale Price", format="%.0f"),
-            "Total Amt": st.column_config.NumberColumn("Total Amt", format="%.0f"),
+            "Computed Total Amount": st.column_config.NumberColumn("Total Amt", format="%.0f"),
             "Stock": st.column_config.NumberColumn("Stock", format="%.0f"),
             "Balance": st.column_config.NumberColumn("Balance", format="%.0f"),
             "Discount": st.column_config.NumberColumn("Discount", format="%.0f"),
