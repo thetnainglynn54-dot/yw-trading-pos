@@ -2154,6 +2154,7 @@ if not df.empty:
     )
     # Remove any same-named columns already present in the source sheet before
     # adding the calculated display-only total column.
+    display_df.columns = [str(column).strip() for column in display_df.columns]
     display_df = display_df.loc[:, display_df.columns != "Total Amt"].copy()
     display_df["Total Amt"] = (
         pd.to_numeric(display_df["Sale Qty"], errors="coerce").fillna(0)
