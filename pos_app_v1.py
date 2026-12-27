@@ -2227,23 +2227,8 @@ if not df.empty:
         disabled=display_df.empty,
     )
 
-    # Style only the read-only cells. Streamlit's editor does not apply Styler
-    # formatting to editable columns, and an empty history needs no Styler.
-    if display_df.empty:
-        styled_display_df = display_df
-    else:
-        selected_flags = display_df["Select"].astype(bool).tolist()
-        styled_display_df = display_df.style.apply(
-            lambda row: [
-                "background-color: #fff0f0;" if selected_flags[row.name] else ""
-                for _ in row
-            ],
-            axis=1,
-            subset=read_only_cols,
-        )
-
     edited_df = st.data_editor(
-        styled_display_df,
+        display_df,
         use_container_width=True,
         hide_index=True,
         disabled=read_only_cols,
